@@ -12,8 +12,11 @@ function setup() {
   if (!p.getProperty('PASS')) p.setProperty('PASS', makePass_());
   var f = DriveApp.getFolderById(p.getProperty('FOLDER'));
   data_(f);
-  Logger.log('Passcode: ' + p.getProperty('PASS') + '\nFolder: ' + f.getUrl());
+  Logger.log('Set up. Folder: ' + f.getUrl() + '. Run showPasscode to see the passcode.');
 }
+
+/** Run this one to see the passcode for both phones. */
+function showPasscode() { Logger.log('Passcode: ' + PropertiesService.getScriptProperties().getProperty('PASS')); }
 
 function makePass_() {
   var c = 'abcdefghjkmnpqrstuvwxyz23456789', out = '';
@@ -77,12 +80,17 @@ function sync_(folder, b) {
 function idOk_(id) { return /^[A-Za-z0-9-]{3,60}$/.test(String(id)); }
 
 function clean_(r) {
-  if (!r || !idOk_(r.id) || ['place', 'pin', 'photo'].indexOf(r.t) < 0 || !(r.u > 0)) return null;
+  if (!r || !idOk_(r.id) || ['place', 'pin', 'photo', 'trip'].indexOf(r.t) < 0 || !(r.u > 0)) return null;
   var o = { id: String(r.id), t: r.t, u: Math.min(Number(r.u), Date.now() + 86400000) };
   ['when', 'name'].forEach(function (k) { if (r[k] != null) o[k] = String(r[k]).slice(0, 200); });
   if (r.note != null) o.note = String(r.note).slice(0, 20000);
   ['of', 'region'].forEach(function (k) { if (idOk_(r[k])) o[k] = r[k]; });
   ['lat', 'lon', 'at', 'up'].forEach(function (k) { if (typeof r[k] === 'number' && isFinite(r[k])) o[k] = r[k]; });
+  if (r.t === 'trip') {
+    o.mode = r.mode === 'cruise' ? 'cruise' : 'flight';
+    o.stops = (Array.isArray(r.stops) ? r.stops : []).slice(0, 60).filter(function (x) { return x && isFinite(x.lat) && isFinite(x.lon); })
+      .map(function (x) { return { n: String(x.n || '').slice(0, 120), lat: Number(x.lat), lon: Number(x.lon) }; });
+  }
   ['on', 'del'].forEach(function (k) { if (r[k] != null) o[k] = !!r[k]; });
   return o;
 }
