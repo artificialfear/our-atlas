@@ -55,17 +55,18 @@ function tap(x,y,p){
  const i=p?G.regionAt(p,14):-1;if(i<0){if(open)closeAll();return}pick(i)}
 function pick(i){say('');if(mode==='scratch'){if(i===G.focus)return;G.endScratch()}G.U.uHover.value=-1;G.visited(i)?placeCard(i):begin(i)}
 // ---- scratching ----
-const BR=()=>wide()?30:25;
+const BR=()=>wide()?25:21,DONE=.9; // coin size, and how much gold must be gone
+const TIPS=[[.75,'Nearly there. Get the corners.'],[.5,'Past halfway. Keep rubbing.'],[.2,'It\u2019s coming through.'],[0,'Been here together? Rub off the gold.']];
 function begin(i){shut();cur=i;G.startScratch(i);setMode('scratch');$('rname').textContent=label(G.regions[i]);$('rtip').textContent='Been here together? Rub off the gold.';$('rfill').style.width='0';flyRegion(i)}
 let last=null;
 function rubTo(x,y){if(mode!=='scratch'||dis||G.focus<0)return;const p=G.ray(x,y);if(!p){last=null;return}const a=last&&down.moved>0?last.p:p,sp=last?Math.hypot(x-last.x,y-last.y):0;const f=G.scratch(a,p,BR());last={p,x,y};if(down.moved===0&&sp===0)last={p,x,y};
  snd.rub(sp+4);if(G.inside(G.focus,p)&&!calm)for(let k=0;k<Math.min(5,1+sp/7);k++)flake(x+(Math.random()-.5)*BR()*1.6,y+(Math.random()-.5)*BR()*1.6);
  if(sp>5&&navigator.vibrate&&performance.now()-tick>45){tick=performance.now();try{navigator.vibrate(6)}catch(e){}}
- $('rfill').style.width=Math.min(100,f/.62*100)+'%';if(f>.62)finish()}
+ $('rfill').style.width=Math.min(100,f/DONE*100)+'%';const tip=TIPS.find(t=>f/DONE>=t[0])[1];if($('rtip').textContent!==tip)$('rtip').textContent=tip;if(f>DONE)finish()}
 cv.addEventListener('pointerdown',()=>{last=null},true);
 function finish(){if(dis||mode!=='scratch')return;const i=G.focus;dis={i,t0:performance.now()};snd.chord();try{navigator.vibrate?.([20,40,60])}catch(e){}
- if(!calm)for(let k=0;k<150;k++){const c=G.regions[i].c,s=G.ext*.8,p=c.map((v,j)=>v+(G.le[j]*(Math.random()*2-1)+G.ln[j]*(Math.random()*2-1))*s),l=Math.hypot(...p),q=p.map(v=>v/l);if(!G.inside(i,q))continue;const z=G.project(q);if(z)flake(z[0],z[1],2.2)}
- const r=G.regions[i];S.put({id:r.id,t:'place',on:true,del:false,at:Date.now()});$('rub').hidden=true;$('cheer').firstChild.textContent=r.name;$('cheer').hidden=false;setTimeout(()=>{$('cheer').hidden=true;if(cur===i&&mode==='scratch'){setMode('look');placeCard(i)}},calm?900:1900)}
+ if(!calm)for(let k=0;k<240;k++){const c=G.regions[i].c,s=G.ext*.8,p=c.map((v,j)=>v+(G.le[j]*(Math.random()*2-1)+G.ln[j]*(Math.random()*2-1))*s),l=Math.hypot(...p),q=p.map(v=>v/l);if(!G.inside(i,q))continue;const z=G.project(q);if(z)flake(z[0],z[1],2.2)}
+ const r=G.regions[i];S.put({id:r.id,t:'place',on:true,del:false,at:Date.now()});$('rub').hidden=true;$('cheer').firstChild.textContent=r.name;{const n=G.regions.filter(q=>q.kind===r.kind&&S.get(q.id)?.on).length;$('cheer').lastChild.textContent=r.kind==='state'?`State ${n} of 50, together`:r.kind==='country'?`Country number ${n}, together`:'Scratched off, together'}$('cheer').hidden=false;setTimeout(()=>{$('cheer').hidden=true;if(cur===i&&mode==='scratch'){setMode('look');placeCard(i)}},calm?900:2900)}
 $('rno').onclick=()=>{if(dis)return;G.endScratch();setMode('look');settle()};$('rauto').onclick=()=>finish();
 function flake(x,y,b=1){if(flakes.length>420)return;const a=Math.random()*6.283,v=(1+Math.random()*3)*b;flakes.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2*b,r:Math.random()*6,w:2+Math.random()*5,h:1.5+Math.random()*3,s:(Math.random()-.5)*.35,l:1})}
 // ---- postcards ----

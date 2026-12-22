@@ -2,6 +2,7 @@
 ## 0.2.0 (Dec 21, 2026)
 - Trips: flights arc over the globe, cruises follow the sea from port to port. A little plane and ship travel each route, and "Fly it again" or "Sail it again" replays it.
 - Every stop has a "Scratch it off" button until that place is scratched. A port stop counts as a visit.
+- Scratching takes real work now: the gold wears off in layers over about four passes, and finishing a place announces its number.
 - Total miles flown and sailed together.
 ## 0.1.0 (Dec 21, 2026)
 - First version: gold foil globe, 50 states + DC and every country, scratch to reveal, postcards with dates, notes and photos, pins, search.

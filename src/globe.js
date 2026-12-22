@@ -1,10 +1,11 @@
-import {WebGLRenderer,Scene,PerspectiveCamera,Mesh,LineSegments,Points,SphereGeometry,BufferGeometry,BufferAttribute,ShaderMaterial,DataTexture,CanvasTexture,TextureLoader,Vector2,Vector3,SRGBColorSpace,NoColorSpace,LinearMipmapLinearFilter,NearestFilter,RepeatWrapping,BackSide,DoubleSide,AdditiveBlending} from 'three';
+import {WebGLRenderer,Scene,PerspectiveCamera,Mesh,LineSegments,Points,SphereGeometry,BufferGeometry,BufferAttribute,ShaderMaterial,DataTexture,TextureLoader,Vector2,Vector3,SRGBColorSpace,NoColorSpace,LinearMipmapLinearFilter,NearestFilter,RepeatWrapping,RedFormat,LinearFilter,BackSide,DoubleSide,AdditiveBlending} from 'three';
 export const TINTS=['#ef5b4c','#19a7a0','#f08a2c','#4d7fe0','#d9518f','#6fae3d','#8d62cf','#2fa9d6'];
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 export const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l)};
 export const v3=(lo,la)=>{const r=Math.PI/180;return[Math.cos(la*r)*Math.cos(lo*r),Math.sin(la*r),-Math.cos(la*r)*Math.sin(lo*r)]};
 export const lonlat=p=>[Math.atan2(-p[2],p[0])*180/Math.PI,Math.asin(Math.max(-1,Math.min(1,p[1])))*180/Math.PI];
-const MASK=1024,CELL=72;
+const CELL=160,LAYER=.11; // one stroke of the coin takes off about this much of the gold's thickness
+
 const COMMON=`precision highp float;
 uniform sampler2D uDay,uRelief;uniform vec3 uCam,uL;uniform float uSpark,uTime;
 vec2 uvOf(vec3 p){return vec2(atan(-p.z,p.x)/6.2831853+.5,asin(clamp(p.y,-1.,1.))/3.14159265+.5);}
@@ -23,7 +24,7 @@ export class Globe{
   const L=new TextureLoader(),T=(u,srgb)=>{const t=L.load(u,()=>this.dirty=true);t.colorSpace=NoColorSpace;t.wrapS=RepeatWrapping;t.minFilter=LinearMipmapLinearFilter;t.anisotropy=8;return t};
   this.state=new Uint8Array(512*4);regions.forEach((r,i)=>this.state.set([...hex(TINTS[r.tint]),0],i*4));
   this.stateTex=new DataTexture(this.state,512,1);this.stateTex.minFilter=this.stateTex.magFilter=NearestFilter;this.stateTex.needsUpdate=true;
-  this.mask=document.createElement('canvas');this.mask.width=this.mask.height=MASK;this.mx=this.mask.getContext('2d');this.maskTex=new CanvasTexture(this.mask);this.maskTex.generateMipmaps=false;this.maskTex.minFilter=this.maskTex.magFilter=1006;
+  this.gold=new Float32Array(CELL*CELL).fill(1);this.maskData=new Uint8Array(CELL*CELL).fill(255);this.maskTex=new DataTexture(this.maskData,CELL,CELL,RedFormat);this.maskTex.minFilter=this.maskTex.magFilter=LinearFilter;this.maskTex.unpackAlignment=1;this.maskTex.needsUpdate=true;
   const U=this.U={uDay:{value:T(urls.earth)},uRelief:{value:T(urls.relief)},uState:{value:this.stateTex},uMask:{value:this.maskTex},uCam:{value:new Vector3()},uL:{value:new Vector3()},uSpark:{value:300},uTime:{value:0},uFocus:{value:-1},uHover:{value:-1},uC:{value:new Vector3()},uE:{value:new Vector3()},uN:{value:new Vector3()},uExt:{value:1},uDis:{value:0},uDim:{value:0}};
   const sea=new Mesh(new SphereGeometry(.9985,160,100),new ShaderMaterial({uniforms:U,vertexShader:`varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:COMMON+`varying vec3 vP;uniform float uDim;void main(){vec3 p=normalize(vP),V=normalize(uCam-p),H=normalize(V+uL);vec3 s=tex(uDay,uvOf(p)).rgb;float g=dot(s,vec3(.3,.5,.2));
    vec3 c=mix(vec3(.012,.13,.19),vec3(.05,.42,.5),smoothstep(.04,.42,g));float d=max(dot(p,uL),0.);c*=.42+.8*d;c+=vec3(.35,.6,.62)*pow(max(dot(p,H),0.),46.)*.3;float f=pow(1.-max(dot(p,V),0.),3.);c+=vec3(.12,.5,.6)*f*.75;c*=1.-uDim*.3;gl_FragColor=vec4(c,1.);}`}));
@@ -33,8 +34,8 @@ export class Globe{
    for(let i=0;i<a.length;i++)P[v*3+i]=r.lo[i%3]+a[i]*s[i%3];A.fill(n,v,v+r.nv);for(let i=0;i<b.length;i++)I[k+i]=b[i]+v;for(let i=0;i<c.length;i++)Q[l*3+i]=r.lo[i%3]+c[i]*s[i%3];B.fill(n,l,l+r.nl);v+=r.nv;k+=r.ni;l+=r.nl});
   const G=(p,a,i)=>{const g=new BufferGeometry();g.setAttribute('position',new BufferAttribute(p,3));g.setAttribute('aId',new BufferAttribute(a,1));if(i)g.setIndex(new BufferAttribute(i,1));return g};
   const land=new Mesh(G(P,A,I),new ShaderMaterial({uniforms:U,side:DoubleSide,vertexShader:VS,fragmentShader:COMMON+`varying vec3 vP;flat varying float vId;uniform sampler2D uState,uMask;uniform float uFocus,uHover,uExt,uDis,uDim;uniform vec3 uC,uE,uN;
-   void main(){vec3 p=normalize(vP),V=normalize(uCam-p);vec4 st=texelFetch(uState,ivec2(int(vId+.5),0),0);vec2 u=uvOf(p);float foil=1.-st.a,edge=0.,near=clamp((uSpark-300.)/4000.,0.,1.);bool me=abs(vId-uFocus)<.5;
-    if(me){float k=sqrt(2./(1.+dot(p,uC)));vec2 q=vec2(dot(p,uE),dot(p,uN))*k/uExt*.5+.5;if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){float m=texture2D(uMask,q).r;foil=min(foil,smoothstep(.35,.65,m));edge=clamp(texture2D(uMask,q+vec2(-.006,.007)).r-m,0.,1.);}
+   void main(){vec3 p=normalize(vP),V=normalize(uCam-p);vec4 st=texelFetch(uState,ivec2(int(vId+.5),0),0);vec2 u=uvOf(p);float foil=1.-st.a,edge=0.,wear=0.,near=clamp((uSpark-300.)/4000.,0.,1.);bool me=abs(vId-uFocus)<.5;
+    if(me){float k=sqrt(2./(1.+dot(p,uC)));vec2 q=vec2(dot(p,uE),dot(p,uN))*k/uExt*.5+.5;if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){float m=texture2D(uMask,q).r;wear=1.-m;float n=vn(p*70./uExt)*.5+vn(p*170./uExt)*.32+vn(p*uSpark*.12)*.18;n=clamp((n-.5)*1.8+.5,0.,1.);foil=min(foil,smoothstep(-.07,.07,m-n*.86-.06));edge=clamp(texture2D(uMask,q+vec2(-.006,.007)).r-m,0.,1.);}
      if(uDis>0.){float n=vn(p*14./uExt)*.55+vn(p*46./uExt)*.45;foil*=smoothstep(uDis*1.15-.12,uDis*1.15,n);}}
     // what is under the foil: satellite ground, printed in that place's own colour
     vec3 s=tex(uDay,u).rgb;float lum=dot(s,vec3(.3,.55,.15));vec3 n1=bump(p,u,mix(3.4,1.6,near));float rel=dot(n1,uL)-dot(p,uL);vec3 t=st.rgb;
@@ -45,7 +46,7 @@ export class Globe{
      float id=h3(vec3(vId,3.,7.));vec3 g=mix(vec3(.36,.19,.035),vec3(.93,.66,.2),smoothstep(-.12,1.08,d*(.9+id*.2)));g+=vec3(1.,.86,.52)*sp*.62;g+=vec3(.9,.55,.2)*e*.16;
      vec3 c=floor(p*uSpark);float r=h3(mod(c,997.));float tw=sin(r*900.+dot(V,vec3(31.,47.,23.))*4.+uTime*1.3);g+=vec3(1.,.93,.72)*step(.972,r)*smoothstep(.55,1.,tw)*(.35+d)*.95;
      g=mix(g,vec3(1.,.93,.7),smoothstep(.92,1.5,g.r)*.65);if(abs(vId-uHover)<.5||me)g*=1.1;
-     float rim=me?smoothstep(.98,.5,foil)*step(.02,foil):0.;g=mix(g,vec3(1.,.95,.75),rim*.7);col=mix(ground,g,foil);}
+     g=mix(g,vec3(.8,.74,.6)*(.55+d*.5),wear*.55);float rim=me?smoothstep(.98,.5,foil)*step(.02,foil):0.;g=mix(g,vec3(1.,.95,.75),rim*.7);col=mix(ground,g,foil);}
     if(!me)col*=1.-uDim*.42;gl_FragColor=vec4(col,1.);}`}));
   const lines=new LineSegments(G(Q,B),new ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,vertexShader:`attribute float aId;flat varying float vId;varying float vF;uniform vec3 uCam;void main(){vId=aId;vF=dot(normalize(uCam-position),normalize(position));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z-=.0006*gl_Position.w;}`,fragmentShader:`precision highp float;flat varying float vId;varying float vF;uniform float uFocus,uHover;void main(){if(vF<.02)discard;bool f=abs(vId-uFocus)<.5||abs(vId-uHover)<.5;gl_FragColor=f?vec4(1.,.97,.86,1.):vec4(.16,.075,.02,.62*smoothstep(.02,.3,vF));}`}));lines.renderOrder=2;
   const air=new Mesh(new SphereGeometry(1.16,96,64),new ShaderMaterial({uniforms:U,side:BackSide,transparent:true,depthWrite:false,blending:AdditiveBlending,vertexShader:`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`precision highp float;varying vec3 vP;uniform vec3 uCam,uL;void main(){vec3 r=normalize(vP-uCam);float b=length(cross(uCam,r));float a=smoothstep(1.16,.99,b);vec3 q=normalize(uCam+r*dot(-uCam,r));gl_FragColor=vec4(.25,.78,.86,min(1.,a*a*a*(.35+.65*max(0.,dot(q,uL)+.35))));}`}));air.renderOrder=-1;
@@ -74,14 +75,13 @@ export class Globe{
  local(p){const c=this.lc,k=Math.sqrt(2/(1+dot(p,c)));return[(dot(p,this.le)*k/this.ext*.5+.5),(.5-dot(p,this.ln)*k/this.ext*.5)]}
  startScratch(i){const r=this.regions[i];this.focus=i;this.lc=r.c;const E=Math.abs(r.c[1])>.999?[1,0,0]:norm([r.c[2],0,-r.c[0]]);this.le=E;this.ln=norm(cross(r.c,E));this.ext=2*Math.sin(r.R/2)*1.05;
   this.U.uFocus.value=i;this.U.uC.value.set(...this.lc);this.U.uE.value.set(...this.le);this.U.uN.value.set(...this.ln);this.U.uExt.value=this.ext;this.U.uDis.value=0;
-  this.mx.globalCompositeOperation='source-over';this.mx.fillStyle='#fff';this.mx.fillRect(0,0,MASK,MASK);this.maskTex.needsUpdate=true;
+  this.gold.fill(1);this.maskData.fill(255);this.maskTex.needsUpdate=true;
   const c=document.createElement('canvas');c.width=c.height=CELL;const x=c.getContext('2d',{willReadFrequently:true});x.beginPath();const{P,I}=this;for(let j=r.i0;j<r.i0+r.ni;j+=3){const q=[0,1,2].map(k=>this.local([P[I[j+k]*3],P[I[j+k]*3+1],P[I[j+k]*3+2]]).map(v=>v*CELL));if(q.some(v=>v[0]<-CELL||v[0]>2*CELL))continue;x.moveTo(...q[0]);x.lineTo(...q[1]);x.lineTo(...q[2]);x.closePath()}x.fill();
   const d=x.getImageData(0,0,CELL,CELL).data;this.cells=new Uint8Array(CELL*CELL);this.total=0;for(let k=0;k<CELL*CELL;k++)if(d[k*4+3]>110){this.cells[k]=1;this.total++}if(!this.total){this.cells.fill(1);this.total=CELL*CELL}this.done=0;this.dirty=true}
  endScratch(){this.focus=-1;this.U.uFocus.value=-1;this.U.uDis.value=0;this.dirty=true}
- scratch(a,b,px){ // a,b on the sphere; ragged strokes so it looks like a coin edge, not a paintbrush
-  const A=this.local(a),B=this.local(b),rad=px*this.perPx()/this.ext*.5,m=this.mx;m.strokeStyle=m.fillStyle='#000';m.lineCap='round';const L=Math.hypot(B[0]-A[0],B[1]-A[1]),nx=L?-(B[1]-A[1])/L:1,ny=L?(B[0]-A[0])/L:0;
-  for(let k=0;k<9;k++){const o=(k/8-.5)*2*rad*.84,j=()=>(Math.random()-.5)*rad*.3;m.lineWidth=rad*MASK*(.26+Math.random()*.22);m.beginPath();m.moveTo((A[0]+nx*o+j())*MASK,(A[1]+ny*o+j())*MASK);m.lineTo((B[0]+nx*o+j())*MASK+.01,(B[1]+ny*o+j())*MASK);m.stroke()}
-  const n=Math.max(1,Math.ceil(L/rad*2));for(let s=0;s<=n;s++){const x=(A[0]+(B[0]-A[0])*s/n)*CELL,y=(A[1]+(B[1]-A[1])*s/n)*CELL,q=rad*CELL*.95;for(let j=Math.max(0,Math.floor(y-q));j<=Math.min(CELL-1,y+q);j++)for(let i=Math.max(0,Math.floor(x-q));i<=Math.min(CELL-1,x+q);i++)if(this.cells[j*CELL+i]===1&&Math.hypot(i+.5-x,j+.5-y)<=Math.max(q,.8)){this.cells[j*CELL+i]=2;this.done++}}
+ scratch(a,b,px){ // a,b on the sphere. Wear depends on distance rubbed, so holding still does nothing and speed doesn't matter.
+  const A=this.local(a),B=this.local(b),rad=px*this.perPx()/this.ext*.5*CELL,x0=A[0]*CELL,y0=A[1]*CELL,dx=B[0]*CELL-x0,dy=B[1]*CELL-y0,L=Math.hypot(dx,dy),q=Math.max(rad,.8);if(L<1e-4)return this.done/this.total;
+  const n=Math.max(1,Math.ceil(L/q*3)),w=LAYER*L/n/(2*q)*1.25;for(let s=0;s<n;s++){const t=(s+.5)/n,x=x0+dx*t,y=y0+dy*t;for(let j=Math.max(0,Math.floor(y-q));j<=Math.min(CELL-1,y+q);j++)for(let i=Math.max(0,Math.floor(x-q));i<=Math.min(CELL-1,x+q);i++){if(Math.hypot(i+.5-x,j+.5-y)>q)continue;const k=j*CELL+i,g=this.gold[k];if(!g)continue;const v=Math.max(0,g-w);this.gold[k]=v;this.maskData[(CELL-1-j)*CELL+i]=v*255;if(this.cells[k])this.done+=g-v}}
   this.maskTex.needsUpdate=true;this.dirty=true;return this.done/this.total}
  render(){this.gl.render(this.scene,this.cam);this.dirty=false}
 }

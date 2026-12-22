@@ -16,9 +16,12 @@ try:
   A.evaluate("()=>{__atlas.begin(__atlas.G.byId.get('US-GA'))}");A.wait_for_function('!__atlas.fly');A.wait_for_timeout(700)
   q=A.evaluate("()=>__atlas.G.project(__atlas.G.regions[__atlas.G.byId.get('US-GA')].c)");x,y=q[0],q[1]
   A.mouse.move(x-90,y-120);A.mouse.down();A.screenshot(path=S+'m2.png')
-  for i in range(14):
-   if A.evaluate('__atlas.S.get("US-GA")'):break
-   A.mouse.move(x+(100 if i%2==0 else -100),y-120+i*20,steps=5)
+  def sweep():
+   for i in range(17): A.mouse.move(x+(115 if i%2==0 else -115),y-135+i*17,steps=4)
+  sweep();f1=A.evaluate('__atlas.G.done/__atlas.G.total');A.screenshot(path=S+'m3b.png');ok(f'one pass only scuffs it ({f1:.2f})',.1<f1<.6 and not A.evaluate('!!__atlas.S.get("US-GA")'))
+  n=1
+  while n<12 and not A.evaluate('!!__atlas.S.get("US-GA")'): sweep();n+=1
+  print('passes to clear:',n)
   A.mouse.up();ok('rubbing by hand scratches Georgia off',A.evaluate('!!__atlas.S.get("US-GA")?.on'))
   A.wait_for_selector('#card h2');A.fill('#when','June 2023');A.fill('#note','Tybee at sunset');A.set_input_files('#addph',[S+'p1.jpg',S+'p2.jpg']);A.wait_for_selector('.ph button:nth-of-type(2) img');A.wait_for_timeout(1200);A.screenshot(path=S+'m3.png')
   A.click('text=Pin a restaurant or spot');A.fill('#pq','The Grey');A.route('**/nominatim*/**',lambda r:r.fulfill(json=[{'lat':'32.0791','lon':'-81.0967','name':'The Grey','display_name':'The Grey, Savannah, Georgia'}],headers={'Access-Control-Allow-Origin':'*'}));A.click('.btn');A.click('.res button');A.wait_for_selector('#pname');A.wait_for_timeout(900);A.screenshot(path=S+'m4.png')
