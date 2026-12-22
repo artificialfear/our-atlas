@@ -36,6 +36,8 @@ try:
   ok('edits come back to the first phone',A.evaluate("[__atlas.S.get('US-GA').note,!!__atlas.S.get('C-392')?.on,__atlas.S.photosOf('US-GA').length]")==['Edited by the other phone',True,1])
   ok('deleted photo leaves Drive',len([f for f in json.load(urllib.request.urlopen('http://localhost:8124/files')) if f[0].endswith('.jpg')])==1)
   A.reload();A.wait_for_function('window.__atlas');ok('still there after reload','1 of 50 states, 1 other country' in A.inner_text('#count'))
+  A.click('#us');A.set_input_files('#uspick',S+'p1.jpg');A.wait_for_selector('#ourpic');A.wait_for_timeout(600);A.set_input_files('#uspick',S+'p2.jpg');A.wait_for_timeout(1500);A.click('#card .x');A.evaluate('__atlas.S.sync()');A.wait_for_timeout(1500);B.evaluate('__atlas.S.sync()');B.wait_for_timeout(1500)
+  ok('our photo reaches the second phone, replaced once',B.evaluate("__atlas.S.photosOf('logo').length===1&&document.querySelector('#us img').src.startsWith('blob:')"))
   A.click('#trips');A.click('.btn.sea')
   for c in ['Miami','Nassau','Cozumel','Miami']: A.fill('#stop',c);A.wait_for_selector('.res button');A.press('#stop','Enter');A.wait_for_timeout(200)
   A.wait_for_timeout(1500);A.screenshot(path=S+'m2.png');ok('cruise named as a round trip','Round trip from Miami' in A.inner_text('#card h2'));A.evaluate('__atlas.S.sync()');A.wait_for_timeout(1000);B.evaluate('__atlas.S.sync()');B.wait_for_timeout(1000)

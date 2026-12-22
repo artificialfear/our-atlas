@@ -14,6 +14,8 @@ Whole states and whole countries, plus pins for specific spots. Whole world. Pos
 - Pin search uses OpenStreetMap Nominatim from the browser (only when Search is pressed). Mocked in tests, not tried live.
 - Satellite image: NASA Blue Marble (public domain), via the three-globe package. Borders: Natural Earth / US Census, via world-atlas and us-atlas.
 
+- Logo photo: a photo record with of:'logo', synced like any other. Keep Mat and Emily's photo out of the repo; the repo is public.
+
 ## Tests
 `npm run build && npm test`: two pretend phones against the real Code.gs with a stand-in for Drive.
 
