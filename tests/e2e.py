@@ -33,7 +33,12 @@ try:
   ok('edits come back to the first phone',A.evaluate("[__atlas.S.get('US-GA').note,!!__atlas.S.get('C-392')?.on,__atlas.S.photosOf('US-GA').length]")==['Edited by the other phone',True,1])
   ok('deleted photo leaves Drive',len([f for f in json.load(urllib.request.urlopen('http://localhost:8124/files')) if f[0].endswith('.jpg')])==1)
   A.reload();A.wait_for_function('window.__atlas');ok('still there after reload','1 of 50 states, 1 other country' in A.inner_text('#count'))
-  A.click('#find');A.fill('#q','cote d');ok('search ignores accents',"d'Ivoire" in A.inner_text('.res'));A.fill('#q','georgia');A.screenshot(path=S+'m5.png');A.click('#list .x')
+  A.click('#trips');A.click('.btn.sea')
+  for c in ['Miami','Nassau','Cozumel','Miami']: A.fill('#stop',c);A.wait_for_selector('.res button');A.press('#stop','Enter');A.wait_for_timeout(200)
+  A.wait_for_timeout(1500);A.screenshot(path=S+'m2.png');ok('cruise named as a round trip','Round trip from Miami' in A.inner_text('#card h2'));A.evaluate('__atlas.S.sync()');A.wait_for_timeout(1000);B.evaluate('__atlas.S.sync()');B.wait_for_timeout(1000)
+  ok('cruise reaches the second phone',B.evaluate("(__atlas.S.all('trip')[0]?.stops||[]).map(s=>s.n).join()")=='Miami,Nassau,Cozumel,Miami')
+  for n,s in {'Panama Canal':[[25.77,-80.19],[34.05,-118.24]],'Suez':[[37.94,23.65],[25.27,55.3]],'Baltic':[[55.68,12.57],[59.93,30.34]]}.items(): ok('ships find a way: '+n,A.evaluate("s=>__atlas.path({mode:'cruise',stops:s.map(c=>({lat:c[0],lon:c[1]}))}).ok",s))
+  A.click('#card .x');A.click('#find');A.fill('#q','cote d');ok('search ignores accents',"d'Ivoire" in A.inner_text('.res'));A.fill('#q','georgia');A.screenshot(path=S+'m5.png');A.click('#list .x')
   picks={'Atlanta':(-84.4,33.7,'US-GA'),'Paris':(2.35,48.85,'C-250'),'Moscow':(37.6,55.7,'C-643'),'Chukotka':(-175,66.5,'C-643'),'South Pole':(30,-88,'C-010'),'Suva side':(178.2,-17.8,'C-242'),'Lesotho':(28.3,-29.6,'C-426'),'Vatican':(12.45,41.9,None),'Toronto':(-79.5,44,'C-124'),'Fairbanks':(-147.7,64.8,'US-AK')}
   for n,(lo,la,w) in picks.items():
    if w: g=A.evaluate("([a,b])=>{const r=Math.PI/180,G=__atlas.G,i=G.regionAt([Math.cos(b*r)*Math.cos(a*r),Math.sin(b*r),-Math.cos(b*r)*Math.sin(a*r)]);return G.regions[i]?.id}",[lo,la]);ok(f'{n} is {w} ({g})',g==w)

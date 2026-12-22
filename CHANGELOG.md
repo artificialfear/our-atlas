@@ -1,4 +1,8 @@
 # Changelog
+## 0.2.0 (Dec 21, 2026)
+- Trips: flights arc over the globe, cruises follow the sea from port to port. A little plane and ship travel each route, and "Fly it again" or "Sail it again" replays it.
+- Every stop has a "Scratch it off" button until that place is scratched. A port stop counts as a visit.
+- Total miles flown and sailed together.
 ## 0.1.0 (Dec 21, 2026)
 - First version: gold foil globe, 50 states + DC and every country, scratch to reveal, postcards with dates, notes and photos, pins, search.
 - Backend for sharing between two phones is written and tested here, not deployed yet.

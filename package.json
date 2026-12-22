@@ -1,2 +1,2 @@
-{"name":"our-atlas","private":true,"type":"module","scripts":{"geo":"node tools/build-geo.mjs","build":"node tools/build.mjs","test":"python3 tests/e2e.py"},
-"devDependencies":{"three":"0.170.0","world-atlas":"2.0.2","us-atlas":"3.0.1","topojson-client":"3.1.0","d3-geo":"3.1.1","earcut":"^3.0.0","esbuild":"^0.25.0"}}
+{"name":"our-atlas","private":true,"type":"module","scripts":{"geo":"node tools/build-geo.mjs","places":"node tools/build-places.mjs","build":"node tools/build.mjs","test":"python3 tests/e2e.py"},
+"devDependencies":{"three":"0.170.0","world-atlas":"2.0.2","us-atlas":"3.0.1","topojson-client":"3.1.0","d3-geo":"3.1.1","all-the-cities":"3.1.0","earcut":"^3.0.0","esbuild":"^0.25.0"}}

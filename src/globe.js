@@ -62,6 +62,7 @@ export class Globe{
  homeD(){return 1/Math.sin(Math.atan(this.halfMin())*.84)}
  fit(i,w=this.w,h=this.h){const r=this.regions[i],R=Math.min(r.R,1.1),t=Math.tan(this.cam.fov*Math.PI/360)*Math.min(w,h)/this.h*.78;return Math.max(1.012,Math.min(this.homeD(),Math.cos(R)+Math.sin(R)/t))}
  ray(x,y){const v=new Vector3((x/this.w)*2-1,1-(y/this.h)*2,.5).unproject(this.cam).sub(this.cam.position).normalize(),o=this.cam.position,b=o.dot(v),c=o.lengthSq()-1,q=b*b-c;if(q<0)return null;const t=-b-Math.sqrt(q);return t>0?[o.x+v.x*t,o.y+v.y*t,o.z+v.z*t]:null}
+ toScreen(p){const v=new Vector3(...p).project(this.cam);return[(v.x+1)/2*this.w,(1-v.y)/2*this.h]}
  project(p){const c=this.cam.position,f=(c.x-p[0])*p[0]+(c.y-p[1])*p[1]+(c.z-p[2])*p[2];if(f<=0)return null;const v=new Vector3(...p).project(this.cam);return[(v.x+1)/2*this.w,(1-v.y)/2*this.h,f/Math.hypot(c.x-p[0],c.y-p[1],c.z-p[2])]}
  inside(i,p){const r=this.regions[i];for(let k=0;k<3;k++)if(p[k]<r.lo[k]-.004||p[k]>r.hi[k]+.004)return false;const{P,I}=this,at=j=>[P[I[j]*3],P[I[j]*3+1],P[I[j]*3+2]];
   for(let j=r.i0;j<r.i0+r.ni;j+=3){const a=at(j);if(dot(a,p)<.9)continue;const b=at(j+1),c=at(j+2),x=dot(p,cross(a,b)),y=dot(p,cross(b,c)),z=dot(p,cross(c,a));if((x>=0&&y>=0&&z>=0)||(x<=0&&y<=0&&z<=0))return true}return false}
