@@ -8,6 +8,6 @@ const ctx=vm.createContext({console,Logger:{log(){}},DriveApp:{getFolderById:()=
  ContentService:{MimeType:{JSON:1},createTextOutput:t=>({t,setMimeType(){return this}})},Utilities:{sleep(){},base64Decode:s=>Buffer.from(s,'base64'),base64Encode:b=>Buffer.from(Int8Array.from(b)).toString('base64'),newBlob:(b,t,n)=>({buf:Buffer.from(b),name:n}),getUuid:()=>crypto.randomUUID()}});
 vm.runInContext(fs.readFileSync(root+'/apps-script/Code.gs','utf8'),ctx);
 const T={html:'text/html',js:'text/javascript',json:'application/json',webp:'image/webp',woff2:'font/woff2',png:'image/png',webmanifest:'application/manifest+json'};
-http.createServer((q,s)=>{const u=new URL(q.url,'http://x');if(u.pathname==='/exec'){let b='';q.on('data',d=>b+=d).on('end',()=>{s.setHeader('Content-Type','application/json');s.end(ctx.doPost({postData:{contents:b}}).t)});return}
+http.createServer((q,s)=>{const u=new URL(q.url,'http://x');if(u.pathname==='/exec'){let b='';q.on('data',d=>b+=d).on('end',()=>{s.setHeader('Content-Type','application/json');const slow=b.includes('"putPhoto"')&&u.searchParams.has('slow')?6000:0;setTimeout(()=>s.end(ctx.doPost({postData:{contents:b}}).t),slow)});return}
  if(u.pathname==='/files')return s.end(JSON.stringify(files.filter(f=>!f.trash).map(f=>[f.name,f.buf.length])));
  const p=path.join(root,u.pathname==='/'?'index.html':u.pathname);if(!p.startsWith(root)||!fs.existsSync(p)){s.statusCode=404;return s.end()}s.setHeader('Content-Type',T[p.split('.').pop()]||'application/octet-stream');fs.createReadStream(p).pipe(s)}).listen(8124);

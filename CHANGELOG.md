@@ -1,4 +1,6 @@
 # Changelog
+## 0.3.1 (Dec 21, 2026)
+- Changes reach the other phone in seconds instead of up to a minute. Photos upload separately so they no longer hold up scratching.
 ## 0.3.0 (Dec 21, 2026)
 - Installs as an app on phones and opens without a signal.
 ## 0.2.0 (Dec 21, 2026)
