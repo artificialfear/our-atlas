@@ -16,6 +16,8 @@ Whole states and whole countries, plus pins for specific spots. Whole world. Pos
 
 - Logo photo: a photo record with of:'logo', synced like any other. Keep Mat and Emily's photo out of the repo; the repo is public.
 
+- Installable: `manifest.webmanifest` + `sw.js` (network first, saved copy when offline). Add new assets to FILES in sw.js and raise the cache number.
+
 ## Tests
 `npm run build && npm test`: two pretend phones against the real Code.gs with a stand-in for Drive.
 

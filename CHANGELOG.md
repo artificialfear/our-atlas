@@ -1,4 +1,6 @@
 # Changelog
+## 0.3.0 (Dec 21, 2026)
+- Installs as an app on phones and opens without a signal.
 ## 0.2.0 (Dec 21, 2026)
 - Trips: flights arc over the globe, cruises follow the sea from port to port. A little plane and ship travel each route, and "Fly it again" or "Sail it again" replays it.
 - Every stop has a "Scratch it off" button until that place is scratched. A port stop counts as a visit.

@@ -49,6 +49,7 @@ try:
    if w: g=A.evaluate("([a,b])=>{const r=Math.PI/180,G=__atlas.G,i=G.regionAt([Math.cos(b*r)*Math.cos(a*r),Math.sin(b*r),-Math.cos(b*r)*Math.sin(a*r)]);return G.regions[i]?.id}",[lo,la]);ok(f'{n} is {w} ({g})',g==w)
   n=A.evaluate("()=>{let bad=[];const G=__atlas.G;G.regions.forEach((r,i)=>{G.startScratch(i);if(!(G.total>2)&&r.R>.002)bad.push(r.name+G.total)});G.endScratch();return bad}");ok('every place can be scratched '+str(n),not n)
   C=b.new_page(viewport={'width':1200,'height':800},reduced_motion='reduce');C.goto('http://localhost:8124/');C.wait_for_function('window.__atlas&&!__atlas.fly',timeout=60000)
+  C.evaluate('navigator.serviceWorker.ready.then(()=>1)');C.context.set_offline(True);C.reload();C.wait_for_function('window.__atlas&&!__atlas.fly',timeout=60000);ok('opens with no signal','of 50 states' in C.inner_text('#count'));C.context.set_offline(False)
   C.evaluate("(async()=>{for(const i of ['US-GA','US-FL','US-SC','US-NC','US-TN','US-CA','US-NY','US-CO','US-NV','US-AZ','US-TX','US-MI','C-484','C-044','C-250','C-380','C-392','C-818','C-124'])await __atlas.S.put({id:i,t:'place',on:true})})()");C.wait_for_timeout(1500);C.screenshot(path=S+'d1.png')
   C.evaluate("()=>{__atlas.flyTo(10,44,1.9,1)}");C.wait_for_timeout(1500);C.screenshot(path=S+'d2.png')
   C.evaluate("()=>{__atlas.flyTo(170,60,2.4,1);__atlas.S.put({id:'C-643',t:'place',on:true})}");C.wait_for_timeout(1500);C.screenshot(path=S+'d3.png')
